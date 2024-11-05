@@ -1,0 +1,9 @@
+// Activate the vurtual env in sscc (parent dir) with:
+. .venv/bin/activate
+
+// Run uvicorn orchestrator app with:
+uvicorn main:app --reload
+
+// Kill the process with:
+ps aux | grep uvicorn
+kill -9 <PID>
