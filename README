@@ -6,6 +6,9 @@ fastapi dev orchestrator.py
 // Or use the following for production
 fastapi run orchestrator.py
 
+// Read orchestrator docs at:
+ http://127.0.0.1:8000/docs
+
 // Kill the process with:
 ps aux | grep uvicorn
 kill -9 <PID>
