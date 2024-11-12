@@ -1,8 +1,10 @@
-// Activate the vurtual env in sscc (parent dir) with:
+// Activate the virtual env in sscc (parent dir) with:
 . .venv/bin/activate
 
-// Run uvicorn orchestrator app with:
-uvicorn main:app --reload
+// Run orchestrator app with:
+fastapi dev orchestrator.py
+// Or use the following for production
+fastapi run orchestrator.py
 
 // Kill the process with:
 ps aux | grep uvicorn
