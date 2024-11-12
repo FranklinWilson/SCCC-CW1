@@ -1,4 +1,6 @@
 # 1. Setup and Run
+Required Python Version: 3.10.12
+<br><br>
 Use the start script (*run_orchestrator.sh*) to setup the environment and and run the server.
 <br><br>
 Alternatively, you can setup and run manually using the following instructions
