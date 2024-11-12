@@ -5,3 +5,4 @@ __pycache__/
 
 # Ignore VSCode workspace settings
 .vscode/
+.venv/

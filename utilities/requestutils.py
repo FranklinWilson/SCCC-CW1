@@ -1,7 +1,6 @@
 '''
 API request utils
 '''
-import json
 import requests
 import typing
 
