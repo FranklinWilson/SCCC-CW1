@@ -4,7 +4,7 @@ API request utils
 import requests
 import typing
 
-import openmeteocodes as openmeteocodes
+import utilities.openmeteocodes as openmeteocodes
 
 _SUCCESSFUL_STATUS_CODE: int = 200
 
