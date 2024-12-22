@@ -1,9 +1,16 @@
 '''Utilities to support connecting to and modifying a local datababse'''
 
+import json
 import sqlalchemy
 import typing
 
 _DEFAULT_DB_FILEPATH: str = 'test.db'
+
+DEFAULT_ROOMS_TABLE_NAME: str = 'Rooms'
+DEFAULT_APPLICATIONS_TABLE_NAME: str = 'Applications'
+
+DEFAULT_AVAILABLE_STATE: str = 'available'
+DEFAULT_PEDNING_STATE: str = 'pending'
 
 def create_engine(databse_file_path: str = _DEFAULT_DB_FILEPATH):
     '''Get the connection object and metadata to a local database'''
@@ -11,20 +18,76 @@ def create_engine(databse_file_path: str = _DEFAULT_DB_FILEPATH):
     engine = sqlalchemy.create_engine(formatted_url)
     return engine
 
-def insert_data_to_table(connection: sqlalchemy.Connection,
+def insert_data_to_table(engine: sqlalchemy.Engine,
                          table_name: str,
                          data: typing.List[typing.Dict[str, typing.Union[str,int]]]):
     '''Insert Specified data into the specified table with the provided connection'''
-    engine:sqlalchemy.Engine = create_engine()
-    connection = engine.connect()
     metadata = sqlalchemy.MetaData()
     table = sqlalchemy.Table(table_name, metadata, autoload_with=engine)
 
-    result = connection.execute(table.select())
-    rows = [dict(row) for row in result]
+    with engine.connect() as conn:
+        conn.execute(sqlalchemy.insert(table), data)
+        conn.commit()
+    conn.close()
+
+def get_rows_from_table(engine: sqlalchemy.Engine,
+                        table_name: str) -> typing.List[dict[typing.Any, typing.Any]]:
+    '''Get data in rows from the specified table'''
+    metadata = sqlalchemy.MetaData()
+    table = sqlalchemy.Table(table_name, metadata, autoload_with=engine)
+    query = sqlalchemy.select(table)
+
+    with engine.connect() as conn:
+        result = conn.execute(query)
+        rows = [dict(row._mapping) for row in result]
+        return rows
+    
+def get_available_rooms(engine: sqlalchemy.Engine,
+                        table_name: str = DEFAULT_ROOMS_TABLE_NAME):
+    '''Get all available rooms from the database'''
+    metadata = sqlalchemy.MetaData()
+    table = sqlalchemy.Table(table_name, metadata, autoload_with=engine)
+    query = table.select().where(table.columns.state == DEFAULT_AVAILABLE_STATE)
+
+    with engine.connect() as conn:
+        result = conn.execute(query)
+        rows = [dict(row._mapping) for row in result]
+        return rows
+
+def apply_for_room(engine: sqlalchemy.Engine,
+                   room_id: int,
+                   user_email: str) -> bool:
+    '''Create an application for a room'''
+    rooms = get_available_rooms(engine=engine)
+    for room in rooms:
+        if int(room['id']) == room_id:
+            data = [{'userEmail': user_email, 'roomId': room_id, 'state': DEFAULT_PEDNING_STATE}]
+            insert_data_to_table(engine=engine, table_name=DEFAULT_APPLICATIONS_TABLE_NAME, data=data)
+            return True
+    return False
+
+def cancel_application(engine: sqlalchemy.Engine,
+                       room_id: int,
+                       user_email: str):
+    '''Cancel a room application'''
+    metadata = sqlalchemy.MetaData()
+    table = sqlalchemy.Table(DEFAULT_APPLICATIONS_TABLE_NAME, metadata, autoload_with=engine)
+    query = table.select().where((table.columns.userEmail == user_email) & (table.columns.roomId == room_id))
+
+    with engine.connect() as conn:
+        result = conn.execute(query)
+        rows = [dict(row._mapping) for row in result]
+    
+    if rows:
+        delete_query = table.delete().where((table.columns.userEmail == user_email) & (table.columns.roomId == room_id))
+        with engine.connect() as conn:
+            result = conn.execute(delete_query)
 
 def main():
-    print('Hello World')
+    engine = create_engine()
+    apply_for_room(engine=engine, room_id=1, user_email='example@email.com')
+    cancel_application(engine=engine, room_id=1, user_email='example@email.com')
+    print('done')
 
 
 if __name__ == '__main__':
