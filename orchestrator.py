@@ -50,15 +50,21 @@ async def get_wether(lat: float, lon: float):
 async def get_rooms():
     '''End point to get all available rooms'''
     engine = databaseutils.create_engine()
-    data = databaseutils.get_available_rooms(engine=engine)
-    return ResponseModel(success=True, message='Collected Rooms', data=data)
+    try:
+        data = databaseutils.get_available_rooms(engine=engine)
+        return ResponseModel(success=True, message='Collected Rooms', data=data)
+    except databaseutils.EntryNotFoundError:
+        return ResponseModel(success=True, message='No entries found', data={})
 
 @app.get('/details')
 async def get_rooms(room_id: str):
-    '''End point to get a rooms details'''
+    '''End point to get a room's details'''
     engine = databaseutils.create_engine()
-    data = databaseutils.get_room_details(engine=engine, room_id=room_id)
-    return ResponseModel(success=True, message='Collected Details', data=data)
+    try:
+        data = databaseutils.get_room_details(engine=engine, room_id=room_id)
+        return ResponseModel(success=True, message='Collected Details', data=data)
+    except databaseutils.EntryNotFoundError:
+        return ResponseModel(success=True, message='Entry not found', data={})
 
 @app.get('/apply')
 async def apply_for_room(room_id: str,

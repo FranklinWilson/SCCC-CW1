@@ -12,6 +12,14 @@ DEFAULT_APPLICATIONS_TABLE_NAME: str = 'Applications'
 DEFAULT_AVAILABLE_STATE: str = 'available'
 DEFAULT_PEDNING_STATE: str = 'pending'
 
+class QueryError(Exception):
+    '''Exception raised when there is a problem with a database query'''
+    pass
+
+class EntryNotFoundError(Exception):
+    '''Exception raised when an entry is expected, but not found'''
+    pass
+
 def create_engine(databse_file_path: str = _DEFAULT_DB_FILEPATH):
     '''Get the connection object and metadata to a local database'''
     formatted_url: str = f'sqlite:///{databse_file_path}'
@@ -45,32 +53,49 @@ def get_rows_from_table(engine: sqlalchemy.Engine,
 def get_available_rooms(engine: sqlalchemy.Engine,
                         table_name: str = DEFAULT_ROOMS_TABLE_NAME):
     '''Get all available rooms from the database'''
-    metadata = sqlalchemy.MetaData()
-    table = sqlalchemy.Table(table_name, metadata, autoload_with=engine)
-    query = sqlalchemy.select(
-        table.c.id,
-        table.c.name,
-        table.c.city,
-        table.c.cost
-    ).where(table.c.state == DEFAULT_AVAILABLE_STATE)
+    try:
+        metadata = sqlalchemy.MetaData()
+        table = sqlalchemy.Table(table_name, metadata, autoload_with=engine)
+        query = sqlalchemy.select(
+            table.c.id,
+            table.c.name,
+            table.c.city,
+            table.c.cost
+        ).where(table.c.state == DEFAULT_AVAILABLE_STATE)
 
-    with engine.connect() as conn:
-        result = conn.execute(query)
-        rows = [dict(row._mapping) for row in result]
+        with engine.connect() as conn:
+            result = conn.execute(query)
+            rows = [dict(row._mapping) for row in result]
+    except Exception as e:
+        print(f'Failed to Query Database with exception: {e}')
+        raise QueryError
+
+    if rows:
         return {'rooms':rows}
+    else:
+        raise EntryNotFoundError
     
 def get_room_details(engine: sqlalchemy.Engine,
                      room_id: str,
                      table_name: str = DEFAULT_ROOMS_TABLE_NAME):
     '''Get the specified rooms details by ID'''
-    metadata = sqlalchemy.MetaData()
-    table = sqlalchemy.Table(table_name, metadata, autoload_with=engine)
-    query = table.select().where(table.columns.id == room_id)
+    try:
+        metadata = sqlalchemy.MetaData()
+        table = sqlalchemy.Table(table_name, metadata, autoload_with=engine)
+        query = table.select().where(table.columns.id == room_id)
 
-    with engine.connect() as conn:
-        result = conn.execute(query)
-        rows = [dict(row._mapping) for row in result]
+        with engine.connect() as conn:
+            result = conn.execute(query)
+            rows = [dict(row._mapping) for row in result]
+
+    except Exception as e:
+        print(f'Failed to Query Database with exception: {e}')
+        raise QueryError
+
+    if rows:
         return {'details':rows}
+    else: 
+        raise EntryNotFoundError
 
 def apply_for_room(engine: sqlalchemy.Engine,
                    room_id: int,
