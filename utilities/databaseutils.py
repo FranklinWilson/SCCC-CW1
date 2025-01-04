@@ -57,10 +57,10 @@ def get_available_rooms(engine: sqlalchemy.Engine,
         metadata = sqlalchemy.MetaData()
         table = sqlalchemy.Table(table_name, metadata, autoload_with=engine)
         query = sqlalchemy.select(
-            table.c.id,
-            table.c.name,
-            table.c.city,
-            table.c.cost
+            table.columns.id,
+            table.columns.name,
+            table.columns.city,
+            table.columns.cost
         ).where(table.c.state == DEFAULT_AVAILABLE_STATE)
 
         with engine.connect() as conn:
