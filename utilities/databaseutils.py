@@ -47,12 +47,30 @@ def get_available_rooms(engine: sqlalchemy.Engine,
     '''Get all available rooms from the database'''
     metadata = sqlalchemy.MetaData()
     table = sqlalchemy.Table(table_name, metadata, autoload_with=engine)
-    query = table.select().where(table.columns.state == DEFAULT_AVAILABLE_STATE)
+    query = sqlalchemy.select(
+        table.c.id,
+        table.c.name,
+        table.c.city,
+        table.c.cost
+    ).where(table.c.state == DEFAULT_AVAILABLE_STATE)
 
     with engine.connect() as conn:
         result = conn.execute(query)
         rows = [dict(row._mapping) for row in result]
-        return rows
+        return {'rooms':rows}
+    
+def get_room_details(engine: sqlalchemy.Engine,
+                     room_id: str,
+                     table_name: str = DEFAULT_ROOMS_TABLE_NAME):
+    '''Get the specified rooms details by ID'''
+    metadata = sqlalchemy.MetaData()
+    table = sqlalchemy.Table(table_name, metadata, autoload_with=engine)
+    query = table.select().where(table.columns.id == room_id)
+
+    with engine.connect() as conn:
+        result = conn.execute(query)
+        rows = [dict(row._mapping) for row in result]
+        return {'details':rows}
 
 def apply_for_room(engine: sqlalchemy.Engine,
                    room_id: int,
@@ -85,9 +103,7 @@ def cancel_application(engine: sqlalchemy.Engine,
 
 def main():
     engine = create_engine()
-    apply_for_room(engine=engine, room_id=1, user_email='example@email.com')
-    cancel_application(engine=engine, room_id=1, user_email='example@email.com')
-    print('done')
+    print(get_available_rooms(engine=engine))
 
 
 if __name__ == '__main__':
