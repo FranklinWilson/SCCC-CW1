@@ -39,9 +39,21 @@ async def get_distance(origin_lat: float, origin_long: float, dest_lat: float, d
     response = {'distance': distance}
     return response
 
-@app.get('/weather')
-async def get_wether(lat: float, lon: float):
-    '''End point to get the current weather at the specified location'''
+@app.get('/weather-coordinates')
+async def get_weather_coordinates(lat: float, lon: float):
+    '''End point to get the current weather at the specified location with co-ordinates'''
+    weather = requestutils.get_todays_weather_details(lattitide=lat, longitude=lon)
+    response = {'weather': weather}
+    return ResponseModel(success=True, message='Retrieved weather', data=response)
+
+@app.get('/weather-postcode')
+async def get_weather_postcode(postcode: str):
+    '''End point to get the current weather at the specified location with postcode'''
+    try:
+        lon, lat = requestutils.convert_postcode_to_coordinates(postcode=postcode)
+    except requestutils.ResponseError:
+        return ResponseModel(success=False, message='Request Failed, bad args?')
+    
     weather = requestutils.get_todays_weather_details(lattitide=lat, longitude=lon)
     response = {'weather': weather}
     return ResponseModel(success=True, message='Retrieved weather', data=response)
@@ -96,6 +108,10 @@ async def get_application_hisotry(user_email: str):
 @app.get('/postcode-to-coordinates')
 async def get_postcode_coordinates(postcode: str):
     '''End point to convert the provided postcode to co-ordinates'''
-    lon, lat = requestutils.convert_postcode_to_coordinates(postcode=postcode)
+    try:
+        lon, lat = requestutils.convert_postcode_to_coordinates(postcode=postcode)
+    except requestutils.ResponseError:
+        return ResponseModel(success=False, message='Request Failed, bad args?')
+    
     response = {'lon': lon,'lat': lat}
     return ResponseModel(success=True, message='Retrieved Co-ordinates', data=response)

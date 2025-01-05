@@ -12,6 +12,7 @@ _DEFAULT_POSTCODE_CONVERTER_URL: str = 'https://api.postcodes.io/postcodes/'
 _DEFAULT_OSRM_ROUTE_URL: str = 'http://router.project-osrm.org/route/v1/driving/'
 _DEFAULT_WEATHER_URL: str = 'http://www.7timer.info/bin/api.pl'
 _BACKUP_WEATHER_URL: str = 'https://api.open-meteo.com/v1/forecast?'
+
 _DEFAULT_OSRM_ROUTE_PARAMS: typing.Dict[str, str] = {'overview': 'false','steps': 'false'}
 _DEFAULT_WEATHER_PARAMS: typing.Dict[str, str] = {'product': 'civillight', 'output': 'json'}
 
@@ -82,6 +83,10 @@ def convert_postcode_to_coordinates(postcode: str):
     end_point: str = f'{_DEFAULT_POSTCODE_CONVERTER_URL}{postcode}'
 
     data = get_request_data_json(end_point=end_point)
+
+    if data['status'] == 404:
+        raise ResponseError()
+    
     lat = data['result']['latitude']
     lon = data['result']['longitude']
 
@@ -103,6 +108,8 @@ def main():
 
     # Test postcode to co-ordinates
     lon, lat = convert_postcode_to_coordinates(postcode='bs84bz')
+    print('lon: ' + lon)
+    print('lat: ' + lat)
 
 
 if __name__ == '__main__':
