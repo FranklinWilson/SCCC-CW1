@@ -50,8 +50,8 @@ def get_rows_from_table(engine: sqlalchemy.Engine,
         rows = [dict(row._mapping) for row in result]
         return rows
     
-def get_available_rooms(engine: sqlalchemy.Engine,
-                        table_name: str = DEFAULT_ROOMS_TABLE_NAME):
+def get_all_available_rooms(engine: sqlalchemy.Engine,
+                            table_name: str = DEFAULT_ROOMS_TABLE_NAME):
     '''Get all available rooms from the database'''
     try:
         metadata = sqlalchemy.MetaData()
@@ -61,7 +61,7 @@ def get_available_rooms(engine: sqlalchemy.Engine,
             table.columns.name,
             table.columns.city,
             table.columns.cost
-        ).where(table.c.state == DEFAULT_AVAILABLE_STATE)
+        ).where(sqlalchemy.func.lower(table.columns.state) == DEFAULT_AVAILABLE_STATE.lower())
 
         with engine.connect() as conn:
             result = conn.execute(query)
@@ -74,6 +74,34 @@ def get_available_rooms(engine: sqlalchemy.Engine,
         return {'rooms':rows}
     else:
         raise EntryNotFoundError
+    
+def get_available_rooms_in_city(engine: sqlalchemy.Engine,
+                                city: str,
+                                table_name: str = DEFAULT_ROOMS_TABLE_NAME):
+    '''Get all available rooms from a specified city'''
+    try:
+        metadata = sqlalchemy.MetaData()
+        table = sqlalchemy.Table(table_name, metadata, autoload_with=engine)
+        query = sqlalchemy.select(
+            table.columns.id,
+            table.columns.name,
+            table.columns.city,
+            table.columns.cost
+        ).where(sqlalchemy.func.lower(table.columns.state) == DEFAULT_AVAILABLE_STATE.lower(),
+                sqlalchemy.func.lower(table.columns.city) == city.lower())
+
+        with engine.connect() as conn:
+            result = conn.execute(query)
+            rows = [dict(row._mapping) for row in result]
+    except Exception as e:
+        print(f'Failed to Query Database with exception: {e}')
+        raise QueryError
+
+    if rows:
+        return {'rooms':rows}
+    else:
+        raise EntryNotFoundError
+    
     
 def get_room_details(engine: sqlalchemy.Engine,
                      room_id: str,
@@ -101,7 +129,7 @@ def apply_for_room(engine: sqlalchemy.Engine,
                    room_id: int,
                    user_email: str) -> bool:
     '''Create an application for a room'''
-    rooms = get_available_rooms(engine=engine)
+    rooms = get_all_available_rooms(engine=engine)
     for room in rooms:
         if int(room['id']) == room_id:
             data = [{'userEmail': user_email, 'roomId': room_id, 'state': DEFAULT_PEDNING_STATE}]
@@ -128,7 +156,7 @@ def cancel_application(engine: sqlalchemy.Engine,
 
 def main():
     engine = create_engine()
-    print(get_available_rooms(engine=engine))
+    print(get_all_available_rooms(engine=engine))
 
 
 if __name__ == '__main__':

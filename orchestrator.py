@@ -44,20 +44,30 @@ async def get_wether(lat: float, lon: float):
     '''End point to get the current weather at the specified location'''
     weather = requestutils.get_todays_weather_details(lattitide=lat, longitude=lon)
     response = {'weather': weather}
-    return response
+    return ResponseModel(success=True, message='Retrieved weather', data=response)
 
 @app.get('/rooms')
-async def get_rooms():
+async def get_all_rooms():
     '''End point to get all available rooms'''
     engine = databaseutils.create_engine()
     try:
-        data = databaseutils.get_available_rooms(engine=engine)
+        data = databaseutils.get_all_available_rooms(engine=engine)
+        return ResponseModel(success=True, message='Collected Rooms', data=data)
+    except databaseutils.EntryNotFoundError:
+        return ResponseModel(success=True, message='No entries found', data={})
+
+@app.get('/rooms-in-city')
+async def get_rooms_in_city(city: str):
+    '''End point to get all available rooms in the specified city'''
+    engine = databaseutils.create_engine()
+    try:
+        data = databaseutils.get_available_rooms_in_city(engine=engine, city=city)
         return ResponseModel(success=True, message='Collected Rooms', data=data)
     except databaseutils.EntryNotFoundError:
         return ResponseModel(success=True, message='No entries found', data={})
 
 @app.get('/details')
-async def get_rooms(room_id: str):
+async def get_details(room_id: str):
     '''End point to get a room's details'''
     engine = databaseutils.create_engine()
     try:
@@ -82,3 +92,10 @@ async def cancel_room_application(room_id: str,
 @app.get('/history')
 async def get_application_hisotry(user_email: str):
     '''End point to view a users application history'''
+
+@app.get('/postcode-to-coordinates')
+async def get_postcode_coordinates(postcode: str):
+    '''End point to convert the provided postcode to co-ordinates'''
+    lon, lat = requestutils.convert_postcode_to_coordinates(postcode=postcode)
+    response = {'lon': lon,'lat': lat}
+    return ResponseModel(success=True, message='Retrieved Co-ordinates', data=response)

@@ -8,6 +8,7 @@ import utilities.openmeteocodes as openmeteocodes
 
 _SUCCESSFUL_STATUS_CODE: int = 200
 
+_DEFAULT_POSTCODE_CONVERTER_URL: str = 'https://api.postcodes.io/postcodes/'
 _DEFAULT_OSRM_ROUTE_URL: str = 'http://router.project-osrm.org/route/v1/driving/'
 _DEFAULT_WEATHER_URL: str = 'http://www.7timer.info/bin/api.pl'
 _BACKUP_WEATHER_URL: str = 'https://api.open-meteo.com/v1/forecast?'
@@ -53,7 +54,7 @@ def get_todays_weather_details(lattitide: float,
     '''
     Get the weather details from the specified location
     Default: https://www.7timer.info/doc.php#introduction
-    Backup: 
+    Backup: https://api.open-meteo.com/v1/forecast?
     '''
     location_params: typing.Dict[str, str] = {'lat':str(lattitide),'lon': str(longitude)}
     request_params: typing.Dict[str, str] = location_params | _DEFAULT_WEATHER_PARAMS
@@ -74,6 +75,18 @@ def get_todays_weather_details(lattitide: float,
 
     return weather_type
 
+def convert_postcode_to_coordinates(postcode: str):
+    '''
+    Convert the specified postcode to a set of co-ordinates
+    '''
+    end_point: str = f'{_DEFAULT_POSTCODE_CONVERTER_URL}{postcode}'
+
+    data = get_request_data_json(end_point=end_point)
+    lat = data['result']['latitude']
+    lon = data['result']['longitude']
+
+    return (lon, lat)
+
 
 def main():
     # Test Data
@@ -87,6 +100,9 @@ def main():
     # Test weather request
     weather: str = get_todays_weather_details(lattitide=nottingham_coords[0], longitude=nottingham_coords[1])
     print(weather)
+
+    # Test postcode to co-ordinates
+    lon, lat = convert_postcode_to_coordinates(postcode='bs84bz')
 
 
 if __name__ == '__main__':
