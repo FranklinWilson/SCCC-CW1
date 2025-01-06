@@ -92,6 +92,17 @@ def convert_postcode_to_coordinates(postcode: str):
 
     return (lon, lat)
 
+def get_distance_between_postcodes(first_postcode: str, second_postcode: str):
+    '''
+    Get the distance in km between two postcodes
+    '''
+    first_coords: typing.Tuple[float, float] = convert_postcode_to_coordinates(postcode=first_postcode)
+    second_coords: typing.Tuple[float, float] = convert_postcode_to_coordinates(postcode=second_postcode)
+    distance = get_route_distance(start_coord=first_coords, end_coords=second_coords)
+
+    return distance
+
+
 
 def main():
     # Test Data

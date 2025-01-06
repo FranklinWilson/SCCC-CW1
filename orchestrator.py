@@ -2,7 +2,6 @@
 API Orchestrator
 '''
 import fastapi
-import json
 import fastapi.middleware
 import fastapi.middleware.cors
 import pydantic
@@ -39,6 +38,15 @@ async def get_distance(origin_lat: float, origin_long: float, dest_lat: float, d
     response = {'distance': distance}
     return response
 
+
+@app.get('/distance-postcode')
+async def get_distance_between_postcodes(first_postcode: str, second_postcode: str):
+    '''End point to get the distance by road between two postcodes'''
+    distance = requestutils.get_distance_between_postcodes(first_postcode=first_postcode, second_postcode=second_postcode)
+    data = {'distance': distance}
+    return ResponseModel(success=True, message="Retrieved Distance", data=data)
+
+
 @app.get('/weather-coordinates')
 async def get_weather_coordinates(lat: float, lon: float):
     '''End point to get the current weather at the specified location with co-ordinates'''
@@ -46,17 +54,19 @@ async def get_weather_coordinates(lat: float, lon: float):
     response = {'weather': weather}
     return ResponseModel(success=True, message='Retrieved weather', data=response)
 
+
 @app.get('/weather-postcode')
 async def get_weather_postcode(postcode: str):
     '''End point to get the current weather at the specified location with postcode'''
     try:
         lon, lat = requestutils.convert_postcode_to_coordinates(postcode=postcode)
     except requestutils.ResponseError:
-        return ResponseModel(success=False, message='Request Failed, bad args?')
+        return ResponseModel(success=False, message='Request Failed, bad postcode')
     
     weather = requestutils.get_todays_weather_details(lattitide=lat, longitude=lon)
     response = {'weather': weather}
     return ResponseModel(success=True, message='Retrieved weather', data=response)
+
 
 @app.get('/rooms')
 async def get_all_rooms():
@@ -68,6 +78,7 @@ async def get_all_rooms():
     except databaseutils.EntryNotFoundError:
         return ResponseModel(success=True, message='No entries found', data={})
 
+
 @app.get('/rooms-in-city')
 async def get_rooms_in_city(city: str):
     '''End point to get all available rooms in the specified city'''
@@ -77,6 +88,7 @@ async def get_rooms_in_city(city: str):
         return ResponseModel(success=True, message='Collected Rooms', data=data)
     except databaseutils.EntryNotFoundError:
         return ResponseModel(success=True, message='No entries found', data={})
+
 
 @app.get('/details')
 async def get_details(room_id: str):
@@ -88,22 +100,26 @@ async def get_details(room_id: str):
     except databaseutils.EntryNotFoundError:
         return ResponseModel(success=True, message='Entry not found', data={})
 
+
 @app.get('/apply')
-async def apply_for_room(room_id: str,
+async def apply_for_room(room_id: int,
                          user_email: str):
     '''End point to apply for a room'''
     engine = databaseutils.create_engine()
     result = databaseutils.apply_for_room(engine=engine, room_id=room_id, user_email=user_email)
     return {'result': result}
 
+
 @app.get('/cancel')
 async def cancel_room_application(room_id: str,
                                   user_email: str):
     '''End point to cancel a users room application'''
 
+
 @app.get('/history')
 async def get_application_hisotry(user_email: str):
     '''End point to view a users application history'''
+
 
 @app.get('/postcode-to-coordinates')
 async def get_postcode_coordinates(postcode: str):

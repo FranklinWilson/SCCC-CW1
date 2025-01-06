@@ -129,8 +129,8 @@ def apply_for_room(engine: sqlalchemy.Engine,
                    room_id: int,
                    user_email: str) -> bool:
     '''Create an application for a room'''
-    rooms = get_all_available_rooms(engine=engine)
-    for room in rooms:
+    data = get_all_available_rooms(engine=engine)
+    for room in data['rooms']:
         if int(room['id']) == room_id:
             data = [{'userEmail': user_email, 'roomId': room_id, 'state': DEFAULT_PEDNING_STATE}]
             insert_data_to_table(engine=engine, table_name=DEFAULT_APPLICATIONS_TABLE_NAME, data=data)
@@ -157,6 +157,7 @@ def cancel_application(engine: sqlalchemy.Engine,
 def main():
     engine = create_engine()
     print(get_all_available_rooms(engine=engine))
+    apply_for_room(engine=engine, room_id=1, user_email='example@email.com')
 
 
 if __name__ == '__main__':
