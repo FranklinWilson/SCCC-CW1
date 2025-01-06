@@ -35,7 +35,7 @@ def get_request_data_json(end_point: str,
         raise ResponseError(f'Received Status Code: {response_status}')
 
 
-def get_route_distance(start_coord: tuple[float, float],
+def get_route_time(start_coord: tuple[float, float],
                        end_coords: tuple[float, float]):
     '''
     Get the distance between two co-ordinates
@@ -45,7 +45,7 @@ def get_route_distance(start_coord: tuple[float, float],
     end_point: str = f'{_DEFAULT_OSRM_ROUTE_URL}{start_coord[1]},{start_coord[1]};{end_coords[1]},{end_coords[0]}'
 
     data = get_request_data_json(end_point=end_point,params=_DEFAULT_OSRM_ROUTE_PARAMS)
-    distance = data['routes'][0]['distance'] # This doesn't seem correct??? Is this in m?
+    distance = data['routes'][0]['duration'] # This doesn't seem correct??? Is this in m?
 
     return distance
 
@@ -92,13 +92,13 @@ def convert_postcode_to_coordinates(postcode: str):
 
     return (lon, lat)
 
-def get_distance_between_postcodes(first_postcode: str, second_postcode: str):
+def get_route_time_between_postcodes(first_postcode: str, second_postcode: str):
     '''
     Get the distance in km between two postcodes
     '''
     first_coords: typing.Tuple[float, float] = convert_postcode_to_coordinates(postcode=first_postcode)
     second_coords: typing.Tuple[float, float] = convert_postcode_to_coordinates(postcode=second_postcode)
-    distance = get_route_distance(start_coord=first_coords, end_coords=second_coords)
+    distance = get_route_time(start_coord=first_coords, end_coords=second_coords)
 
     return distance
 
@@ -110,7 +110,7 @@ def main():
     bristol_coords: tuple[float, float] = (51.4545, 2.5879)
 
     # Test distance request
-    route_info = get_route_distance(bristol_coords, nottingham_coords)
+    route_info = get_route_time(bristol_coords, nottingham_coords)
     print(route_info)
 
     # Test weather request

@@ -33,8 +33,8 @@ async def root_endpoint():
 
 @app.get('/distance')
 async def get_distance(origin_lat: float, origin_long: float, dest_lat: float, dest_lon: float):
-    '''End point to get the distance by road between two co-ordinates'''
-    distance = requestutils.get_route_distance(start_coord=(origin_lat, origin_long), end_coords=(dest_lat, dest_lon))
+    '''End point to get the driving travel time by road between two co-ordinates'''
+    distance = requestutils.get_route_time(start_coord=(origin_lat, origin_long), end_coords=(dest_lat, dest_lon))
     response = {'distance': distance}
     return response
 
@@ -42,7 +42,7 @@ async def get_distance(origin_lat: float, origin_long: float, dest_lat: float, d
 @app.get('/distance-postcode')
 async def get_distance_between_postcodes(first_postcode: str, second_postcode: str):
     '''End point to get the distance by road between two postcodes'''
-    distance = requestutils.get_distance_between_postcodes(first_postcode=first_postcode, second_postcode=second_postcode)
+    distance = requestutils.get_route_time_between_postcodes(first_postcode=first_postcode, second_postcode=second_postcode)
     data = {'distance': distance}
     return ResponseModel(success=True, message="Retrieved Distance", data=data)
 
@@ -119,6 +119,12 @@ async def cancel_room_application(room_id: str,
 @app.get('/history')
 async def get_application_hisotry(user_email: str):
     '''End point to view a users application history'''
+    engine = databaseutils.create_engine()
+    try:
+        data = databaseutils.get_application_history(engine=engine, user_email=user_email)
+        return ResponseModel(success=True, message='Applications Found', data=data)
+    except databaseutils.EntryNotFoundError:
+        return ResponseModel(success=False, message='Did not find any applications')
 
 
 @app.get('/postcode-to-coordinates')

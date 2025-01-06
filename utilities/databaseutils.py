@@ -154,6 +154,34 @@ def cancel_application(engine: sqlalchemy.Engine,
         with engine.connect() as conn:
             result = conn.execute(delete_query)
 
+def get_application_history(engine: sqlalchemy.Engine,
+                            user_email: str):
+    '''
+    Get all applications associated with an email address
+    '''
+    try:
+        metadata = sqlalchemy.MetaData()
+        table = sqlalchemy.Table(DEFAULT_APPLICATIONS_TABLE_NAME, metadata, autoload_with=engine)
+        query = sqlalchemy.select(
+            table.columns.id,
+            table.columns.userEmail,
+            table.columns.roomId,
+            table.columns.state
+        ).where(sqlalchemy.func.lower(table.columns.userEmail) == user_email.lower())
+
+        with engine.connect() as conn:
+            result = conn.execute(query)
+            rows = [dict(row._mapping) for row in result]
+    except Exception as e:
+        print(f'Failed to Query Database with exception: {e}')
+        raise QueryError
+
+    if rows:
+        return {'applications':rows}
+    else:
+        raise EntryNotFoundError
+
+
 def main():
     engine = create_engine()
     print(get_all_available_rooms(engine=engine))
