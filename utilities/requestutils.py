@@ -9,7 +9,7 @@ import utilities.openmeteocodes as openmeteocodes
 _SUCCESSFUL_STATUS_CODE: int = 200
 
 _DEFAULT_POSTCODE_CONVERTER_URL: str = 'https://api.postcodes.io/postcodes/'
-_DEFAULT_OSRM_ROUTE_URL: str = 'http://router.project-osrm.org/route/v1/driving/'
+_DEFAULT_OSRM_ROUTE_URL: str = 'https://router.project-osrm.org/route/v1/driving/'
 _DEFAULT_WEATHER_URL: str = 'http://www.7timer.info/bin/api.pl'
 _BACKUP_WEATHER_URL: str = 'https://api.open-meteo.com/v1/forecast?'
 
@@ -42,7 +42,7 @@ def get_route_time(start_coord: tuple[float, float],
     https://project-osrm.org/docs/v5.24.0/api/?language=cURL#route-service
     '''
     # Format OSRM route endpoint
-    end_point: str = f'{_DEFAULT_OSRM_ROUTE_URL}{start_coord[1]},{start_coord[1]};{end_coords[1]},{end_coords[0]}'
+    end_point: str = f'{_DEFAULT_OSRM_ROUTE_URL}{start_coord[1]},{start_coord[0]};{end_coords[1]},{end_coords[0]}'
 
     data = get_request_data_json(end_point=end_point,params=_DEFAULT_OSRM_ROUTE_PARAMS)
     distance = data['routes'][0]['duration'] # This doesn't seem correct??? Is this in m?
@@ -90,7 +90,7 @@ def convert_postcode_to_coordinates(postcode: str):
     lat = data['result']['latitude']
     lon = data['result']['longitude']
 
-    return (lon, lat)
+    return (lat, lon)
 
 def get_route_time_between_postcodes(first_postcode: str, second_postcode: str):
     '''
@@ -105,13 +105,12 @@ def get_route_time_between_postcodes(first_postcode: str, second_postcode: str):
 
 
 def main():
-    # Test Data
+    # Test Co-ords
     nottingham_coords: tuple[float, float] = (52.9540, 1.1550)
-    bristol_coords: tuple[float, float] = (51.4545, 2.5879)
 
     # Test distance request
-    route_info = get_route_time(bristol_coords, nottingham_coords)
-    print(route_info)
+    route_info_postcode = get_route_time_between_postcodes(first_postcode='ng76nw', second_postcode='ng25gy')
+    print(route_info_postcode)
 
     # Test weather request
     weather: str = get_todays_weather_details(lattitide=nottingham_coords[0], longitude=nottingham_coords[1])
