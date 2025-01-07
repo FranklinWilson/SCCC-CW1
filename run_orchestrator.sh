@@ -18,4 +18,4 @@ echo "Virtual Environment setup complete"
 
 # Run FastApi Orchestrator (dev)
 echo "Starting Orchestrator Server, use 'Ctrl + C' to close"
-fastapi dev orchestrator.py
+fastapi run orchestrator.py --port 8000
