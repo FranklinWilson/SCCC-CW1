@@ -137,22 +137,57 @@ def apply_for_room(engine: sqlalchemy.Engine,
             return True
     return False
 
-def cancel_application(engine: sqlalchemy.Engine,
-                       room_id: int,
-                       user_email: str):
-    '''Cancel a room application'''
+def delete_application(engine: sqlalchemy.Engine,
+                       id: int):
+    '''Delete a room application'''
     metadata = sqlalchemy.MetaData()
     table = sqlalchemy.Table(DEFAULT_APPLICATIONS_TABLE_NAME, metadata, autoload_with=engine)
-    query = table.select().where((table.columns.userEmail == user_email) & (table.columns.roomId == room_id))
+    query = table.select().where(table.columns.id == id)
 
     with engine.connect() as conn:
         result = conn.execute(query)
         rows = [dict(row._mapping) for row in result]
     
     if rows:
-        delete_query = table.delete().where((table.columns.userEmail == user_email) & (table.columns.roomId == room_id))
+        delete_query = table.delete().where(table.columns.id == id)
         with engine.connect() as conn:
-            result = conn.execute(delete_query)
+            delete_result = conn.execute(delete_query)
+            conn.commit()
+        
+        if delete_result.rowcount > 0:
+                # Delete successful
+                return True
+        else:
+            # Delete Failed
+            return False
+    else:
+        raise EntryNotFoundError
+
+def cancel_application(engine: sqlalchemy.Engine,
+                       id: int):
+    '''Cancel a room application'''
+    metadata = sqlalchemy.MetaData()
+    table = sqlalchemy.Table(DEFAULT_APPLICATIONS_TABLE_NAME, metadata, autoload_with=engine)
+    query = table.select().where(table.columns.id == id)
+
+    with engine.connect() as conn:
+        result = conn.execute(query)
+        rows = [dict(row._mapping) for row in result]
+    
+    if rows:
+        update_query = table.update().where(table.columns.id == id).values(state='cancelled')
+        with engine.connect() as conn:
+            cancel_result = conn.execute(update_query)
+            conn.commit()
+        
+        if cancel_result.rowcount > 0:
+                # Cancel successful
+                return True
+        else:
+            # Cancel Failed
+            return False
+    else:
+        raise EntryNotFoundError
 
 def get_application_history(engine: sqlalchemy.Engine,
                             user_email: str):
@@ -185,7 +220,8 @@ def get_application_history(engine: sqlalchemy.Engine,
 def main():
     engine = create_engine()
     print(get_all_available_rooms(engine=engine))
-    apply_for_room(engine=engine, room_id=1, user_email='example@email.com')
+    # apply_for_room(engine=engine, room_id=1, user_email='example@email.com')
+    cancel_application(engine=engine, id=19)
 
 
 if __name__ == '__main__':

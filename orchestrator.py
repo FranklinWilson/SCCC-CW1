@@ -110,10 +110,32 @@ async def apply_for_room(room_id: int,
     return {'result': result}
 
 
+@app.get('/delete')
+async def delete_room_application(id: str):
+    '''End point to delete a users room application'''
+    engine = databaseutils.create_engine()
+    result = databaseutils.delete_application(engine=engine, id=id)
+    try:
+        if result:
+            return ResponseModel(success=True, message='Deleted Application')
+        else:
+            return ResponseModel(success=False, message='Failed to Delete Application')
+    except databaseutils.EntryNotFoundError:
+        return ResponseModel(success=True, message='Application already removed')
+
+
 @app.get('/cancel')
-async def cancel_room_application(room_id: str,
-                                  user_email: str):
+async def cancel_room_application(id: str):
     '''End point to cancel a users room application'''
+    engine = databaseutils.create_engine()
+    result = databaseutils.cancel_application(engine=engine, id=id)
+    try:
+        if result:
+            return ResponseModel(success=True, message='Cancelled Application')
+        else:
+            return ResponseModel(success=False, message='Failed to Cancel Application')
+    except databaseutils.EntryNotFoundError:
+        return ResponseModel(success=False, message='Application doesn\'t exist')
 
 
 @app.get('/history')
