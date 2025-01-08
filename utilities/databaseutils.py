@@ -1,7 +1,10 @@
 '''Utilities to support connecting to and modifying a local datababse'''
 
+import datetime
 import sqlalchemy
 import typing
+
+import utilities.requestutils as requestutils
 
 _DEFAULT_DB_FILEPATH: str = 'test.db'
 
@@ -101,7 +104,7 @@ def get_available_rooms_in_city(engine: sqlalchemy.Engine,
         return {'rooms':rows}
     else:
         raise EntryNotFoundError
-    
+
     
 def get_room_details(engine: sqlalchemy.Engine,
                      room_id: str,
@@ -124,6 +127,7 @@ def get_room_details(engine: sqlalchemy.Engine,
         return {'details':rows}
     else: 
         raise EntryNotFoundError
+
 
 def apply_for_room(engine: sqlalchemy.Engine,
                    room_id: int,
@@ -215,9 +219,76 @@ def get_application_history(engine: sqlalchemy.Engine,
         return {'applications':rows}
     else:
         raise EntryNotFoundError
+    
+def get_cached_weather(engine: sqlalchemy.Engine, room_id: str):
+    '''
+    Get the cached weather value for a room by ID, if not cached then retrieve and cache
+    '''
+    try:
+        metadata = sqlalchemy.MetaData()
+        table = sqlalchemy.Table(DEFAULT_ROOMS_TABLE_NAME, metadata, autoload_with=engine)
+        query = sqlalchemy.select(
+            table.columns.postcode,
+            table.columns.weather,
+            table.columns.lastWeatherFetch,
+        ).where(sqlalchemy.func.lower(table.columns.id) == room_id)
+
+        with engine.connect() as conn:
+            result = conn.execute(query)
+            weather = [dict(row._mapping) for row in result]
+
+        now = datetime.datetime.now()
+
+        if weather[0]['weather'] and weather[0]['lastWeatherFetch']:
+            fetched_datetime = datetime.datetime.strptime(weather[0]['lastWeatherFetch'], '%m/%d/%y %H:%M:%S')
+            if now - fetched_datetime < datetime.timedelta(hours=24):
+                return {'weather': weather[0]['weather']}
+    
+        # No cached weather
+        postcode = weather[0]['postcode']
+        if postcode:
+            lon, lat = requestutils.convert_postcode_to_coordinates(postcode=postcode)
+            weather = requestutils.get_todays_weather_details(lattitide=lat, longitude=lon)
+
+        with engine.connect() as conn:
+            conn.execute(sqlalchemy.update(table).where(
+                sqlalchemy.func.lower(table.columns.id) == room_id).values(
+                    weather = weather, lastWeatherFetch = now.strftime(format='%m/%d/%y %H:%M:%S')))
+            conn.commit()
+        
+        return {'weather': weather}
+
+    except Exception as e:
+        print(f'Failed to Query Database with exception: {e}')
+        raise QueryError
+
+def get_room_postcode(engine: sqlalchemy.Engine, room_id: str):
+    '''
+    Get a rooms postcode by room_id
+    '''
+    try:
+        metadata = sqlalchemy.MetaData()
+        table = sqlalchemy.Table(DEFAULT_ROOMS_TABLE_NAME, metadata, autoload_with=engine)
+        query = sqlalchemy.select(
+            table.columns.postcode,
+        ).where(sqlalchemy.func.lower(table.columns.id) == room_id)
+
+        with engine.connect() as conn:
+            result = conn.execute(query)
+            postcode = [dict(row._mapping) for row in result]
+
+        if postcode[0]['postcode']:
+            return postcode[0]['postcode']
+        else:
+            raise EntryNotFoundError
+        
+    except Exception as e:
+        print(f'Failed to Query Database with exception: {e}')
+        raise QueryError(e)
 
 def main():
     engine = create_engine()
+    get_cached_weather(engine=engine, room_id='1')
 
 if __name__ == '__main__':
     main()

@@ -103,7 +103,6 @@ def get_route_time_between_postcodes(first_postcode: str, second_postcode: str):
     return distance
 
 
-
 def main():
     # Test Co-ords
     nottingham_coords: tuple[float, float] = (52.9540, 1.1550)

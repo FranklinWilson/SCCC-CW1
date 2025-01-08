@@ -68,6 +68,14 @@ async def get_weather_postcode(postcode: str):
     return ResponseModel(success=True, message='Retrieved weather', data=response)
 
 
+@app.get('/weather-room-id')
+async def get_weather_by_room_id(room_id: str):
+    '''End point to get the current weather at a room's location'''
+    engine = databaseutils.create_engine()
+    data = databaseutils.get_cached_weather(engine=engine, room_id=room_id)
+    return ResponseModel(success=True, message='Retrieved weather', data=data)
+
+
 @app.get('/rooms')
 async def get_all_rooms():
     '''End point to get all available rooms'''
