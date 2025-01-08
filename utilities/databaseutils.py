@@ -1,6 +1,5 @@
 '''Utilities to support connecting to and modifying a local datababse'''
 
-import json
 import sqlalchemy
 import typing
 
@@ -8,6 +7,7 @@ _DEFAULT_DB_FILEPATH: str = 'test.db'
 
 DEFAULT_ROOMS_TABLE_NAME: str = 'Rooms'
 DEFAULT_APPLICATIONS_TABLE_NAME: str = 'Applications'
+
 
 DEFAULT_AVAILABLE_STATE: str = 'available'
 DEFAULT_PEDNING_STATE: str = 'pending'
@@ -216,13 +216,8 @@ def get_application_history(engine: sqlalchemy.Engine,
     else:
         raise EntryNotFoundError
 
-
 def main():
     engine = create_engine()
-    print(get_all_available_rooms(engine=engine))
-    # apply_for_room(engine=engine, room_id=1, user_email='example@email.com')
-    cancel_application(engine=engine, id=19)
-
 
 if __name__ == '__main__':
     main()

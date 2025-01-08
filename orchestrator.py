@@ -139,7 +139,7 @@ async def cancel_room_application(id: str):
 
 
 @app.get('/history')
-async def get_application_hisotry(user_email: str):
+async def get_application_history(user_email: str):
     '''End point to view a users application history'''
     engine = databaseutils.create_engine()
     try:
