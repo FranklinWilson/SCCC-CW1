@@ -109,7 +109,7 @@ async def get_details(room_id: str):
         return ResponseModel(success=True, message='Entry not found', data={})
 
 
-@app.get('/apply')
+@app.post('/apply')
 async def apply_for_room(room_id: int,
                          user_email: str):
     '''End point to apply for a room'''
@@ -118,7 +118,7 @@ async def apply_for_room(room_id: int,
     return {'result': result}
 
 
-@app.get('/delete')
+@app.post('/delete')
 async def delete_room_application(id: str):
     '''End point to delete a users room application'''
     engine = databaseutils.create_engine()
@@ -132,7 +132,7 @@ async def delete_room_application(id: str):
         return ResponseModel(success=True, message='Application already removed')
 
 
-@app.get('/cancel')
+@app.post('/cancel')
 async def cancel_room_application(id: str):
     '''End point to cancel a users room application'''
     engine = databaseutils.create_engine()
